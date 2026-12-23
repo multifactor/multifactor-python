@@ -1,4 +1,4 @@
 # Generated from apps/api/public/openapi.json by sdks/generator. Do not edit.
 
-VERSION = "0.1.0"
+VERSION = "1.0.0"
 """The one version of all eight SDKs (sdks/VERSION)."""
