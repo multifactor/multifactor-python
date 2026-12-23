@@ -168,6 +168,16 @@ def test_a_key_our_api_never_made_is_refused_as_unauthorized() -> None:
     assert (refused.value.status, refused.value.code) == (401, "unauthorized")
 
 
+def test_a_call_that_cloudflare_refuses_for_its_ip_address_is_rate_limited_too() -> None:
+    need("MULTIFACTOR_TEST_LIMITED_URL")
+    sdk = Multifactor(API_KEY, base_url=value("MULTIFACTOR_TEST_LIMITED_URL"), max_retries=0)
+    with pytest.raises(MultifactorError) as refused:
+        sdk.services.list()
+    assert (refused.value.status, refused.value.code) == (429, "rate_limited")
+    assert refused.value.docs_url == f"{ERRORS_PAGE}#rate_limited"
+    assert refused.value.retry_after == 60
+
+
 def test_a_portal_is_made_with_its_halves_by_the_sdk_alone() -> None:
     recorded = Recorded()
     sdk = recorded.client(API_KEY)  # type: ignore[arg-type]

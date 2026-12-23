@@ -125,7 +125,9 @@ def _segment(value: str) -> str:
 
 def error_from_response(status: int, text: str, retry_after_header: Optional[str]) -> MultifactorError:
     """Reads an error answer. One that is not the API's shape (a proxy's page,
-    say) still becomes a MultifactorError, with the code ``http_<status>``."""
+    say) still becomes a MultifactorError, with the code ``http_<status>``, or
+    ``rate_limited`` for a ``429``: one IP address that calls too often is
+    refused before the API, which can then add no code."""
     retry_after = _parse_retry_after(retry_after_header)
     try:
         parsed = json.loads(text)
@@ -137,12 +139,13 @@ def error_from_response(status: int, text: str, retry_after_header: Optional[str
         if not isinstance(body.get("docs_url"), str):
             body["docs_url"] = f"{ERRORS_PAGE}#{body['code']}"
         return MultifactorError(status, body, retry_after)
+    limited = status == 429
     return MultifactorError(
         status,
         {
-            "code": f"http_{status}",
+            "code": "rate_limited" if limited else f"http_{status}",
             "message": f"The API answered {status} without an error of its own.",
-            "docs_url": ERRORS_PAGE,
+            "docs_url": f"{ERRORS_PAGE}#rate_limited" if limited else ERRORS_PAGE,
         },
         retry_after,
     )
